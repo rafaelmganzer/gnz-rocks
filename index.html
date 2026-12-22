@@ -41,11 +41,13 @@ h2{margin:8px 0 0;font-size:15px;color:#4C4970}
 .go{border:0;border-radius:14px;background:#fff;color:#17143A;font-size:13px;font-weight:700;min-height:36px;padding:0 10px;flex-shrink:0}
 .card{background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .line{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card.line{flex-direction:row}
 .note{font-size:12px;color:#4C4970;text-align:center;line-height:1.5}
 .cta{min-height:52px;border:0;border-radius:16px;background:#23237A;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:0 14px;text-align:center}
 .cta[disabled]{background:#D9D9E6;color:#3A3A44}
 .hero{background:#23237A;color:#fff;border-radius:26px;padding:22px;display:flex;flex-direction:column;gap:10px}
 .hero .big{font-size:28px;font-weight:800;line-height:1.15}
+input[type=time],select,input[type=text]{min-height:44px;border:1px solid #D9D9E6;border-radius:12px;padding:0 10px;background:#fff;color:#17143A;min-width:0}
 input[type=date]{min-height:42px;border:1px solid #D9D9E6;border-radius:12px;padding:0 10px;background:#fff;color:#17143A;min-width:150px}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E3E3E8;display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav button{height:64px;border:0;background:none;color:#5F5F66;font-size:12px;font-weight:700;padding:0}
@@ -104,7 +106,7 @@ const API="https://api.themeparks.wiki/v1/entity/";
 
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let favs=load("gnz-favoritos",[]),done=load("gnz-fui",{}),trip=load("gnz-viagem",""),park=load("gnz-parque",1),votes=load("gnz-votos",{});
+let favs=load("gnz-favoritos",[]),done=load("gnz-fui",{}),trip=load("gnz-viagem",""),park=load("gnz-parque",1),votes=load("gnz-votos",{}),plan=load("gnz-roteiro",[]),ready=load("gnz-pronto",{});
 if(!PARKS[park])park=1;
 let tab="hoje",ride=0,spoiler=false,game={q:0,shown:1,pick:null,pts:0};
 const cache=load("gnz-filas",{}),busy={},failed={};
@@ -174,6 +176,7 @@ function hoje(){
  <div class="hero">${open?`<div>A menor fila entre as queridinhas</div><div class="big">${esc(open[0][1])}</div><div>Só ${open[1]} min agora. Bora aproveitar?</div>`:`<div class="big">${fresh(park)?"Sem filas abertas por aqui agora":"Espiando as filas…"}</div><div>Que tal escolher outro parque ou ver o que você encara?</div>`}</div>
  ${showCard(park)}
  <div class="card line"><span><b>Quando é sua viagem?</b></span><input type="date" id="trip" value="${trip}" aria-label="Data da viagem"></div>
+ <button class="cta" data-tab="jogo">Jogar "Que brinquedo é?" ✨</button>
  ${status(park)}`;
 }
 function filas(){
@@ -207,17 +210,30 @@ function jogo(){
  <div style="text-align:center;font-weight:700;min-height:20px">${ok?"Acertou! Mandou bem 🎉":game.pick?"Quase! Tenta outra.":""}</div>
  ${ok?`<button class="chip" style="background:#FFD667" data-next>Próximo</button>`:""}</div>`;
 }
-function meu(){
+function roteiro(){
  const got=PARKS.flatMap((p,i)=>p.rides.filter(r=>isFav(p,r)).map(r=>({p,i,r,m:mins(live(i,r))}))).sort((a,b)=>(!!done[id(a.p,a.r)]-!!done[id(b.p,b.r)])||((a.m??999)-(b.m??999)));
- return `<h1>Meu dia</h1>${got.length?`<div class="sub">Suas favoritas, com a fila mais curta primeiro.</div>`+got.map(x=>row(x.i,x.r,true)+`<button class="chip" style="align-self:flex-end" data-done="${esc(id(x.p,x.r))}">${done[id(x.p,x.r)]?"✓ Já fui":"Marcar que já fui"}</button>`).join(""):`<div class="card">Toque na estrela de uma atração pra ela morar aqui ✨</div>`}
+ const p=PARKS[park];
+ const steps=plan.map((x,n)=>`<div class="card line" style="justify-content:flex-start"><b style="width:52px">${esc(x.time)}</b><span style="flex:1">${esc(x.what)}</span><button class="chip" style="background:#F0F0F5" data-del="${n}" aria-label="Tirar ${esc(x.what)}">✕</button></div>`).join("");
+ return `<h1>Seu roteiro ✨</h1>
+ ${steps||`<div class="card">Seu dia ainda está em branco. Monte do seu jeitinho aqui embaixo.<button class="chip" style="background:#E9E9FB" data-example>Começar com um exemplo de Hollywood Studios</button></div>`}
+ <div class="card"><b>Adicionar parada</b><div class="line" style="justify-content:flex-start"><input type="time" id="when" value="09:00" aria-label="Horário"><select id="what" aria-label="Atração" style="flex:1">${[...p.rides.map(r=>r[1]),"Almoço","Pausa gostosa","Show","Fotos"].map(n=>`<option>${esc(n)}</option>`).join("")}</select></div><input type="text" id="other" placeholder="Ou escreva outra coisa" aria-label="Outra parada" maxlength="60"><button class="cta" data-add>Colocar no roteiro</button><span class="sub">Atrações de ${esc(p.name)}. Pra trocar de parque, vá em Filas.</span></div>
+ <h2>Suas favoritas, fila mais curta primeiro</h2>
+ ${got.length?got.map(x=>row(x.i,x.r,true)+`<button class="chip" style="align-self:flex-end" data-done="${esc(id(x.p,x.r))}">${done[id(x.p,x.r)]?"✓ Já fui":"Marcar que já fui"}</button>`).join(""):`<div class="card">Toque na estrela de uma atração pra ela morar aqui ✨</div>`}
  <div class="note">Tudo fica salvo só neste celular.</div>`;
 }
-const need=()=>tab==="meu"?PARKS.map((p,i)=>i).filter(i=>PARKS[i].rides.some(r=>isFav(PARKS[i],r))):tab==="encaro"?[PARKS.findIndex(p=>p.region==="Orlando"&&p.rides.some(r=>r[1]===RIDES[ride][0]))]:tab==="jogo"?[]:[park];
+function viagem(){
+ const list=[["Ingressos","Quantos dias e pra quantas pessoas"],["Seguro viagem","Pra curtir sem preocupação"],["Chip de internet","Pra ver as filas lá dentro"],["Carro","Ou como chegar sem um"]];
+ const n=list.filter(x=>ready[x[0]]).length;
+ return `<h1>Sua viagem</h1><div class="sub">${n===4?"Tudo pronto, agora é só sonhar ✨":`Falta pouco pra embarcar, bora deixar tudo pronto? ${n} de 4`}</div>
+ <div class="card line"><span><b>Quando é?</b></span><input type="date" id="trip" value="${trip}" aria-label="Data da viagem"></div>
+ ${list.map(([t,d])=>`<div class="card line"><span><b>${t}</b><br><span class="sub">${d}</span></span><button class="chip" style="${ready[t]?"background:#8BE0A4":"background:#F0F0F5"}" data-ready="${t}" aria-pressed="${!!ready[t]}">${ready[t]?"✓ Resolvido":"Falta"}</button></div>`).join("")}`;
+}
+const need=()=>tab==="roteiro"?PARKS.map((p,i)=>i).filter(i=>PARKS[i].rides.some(r=>isFav(PARKS[i],r))):tab==="encaro"?[PARKS.findIndex(p=>p.region==="Orlando"&&p.rides.some(r=>r[1]===RIDES[ride][0]))]:tab==="jogo"||tab==="viagem"?[]:[park];
 function draw(){
  const side=document.getElementById("rides")?.scrollLeft||0;
- document.getElementById("app").innerHTML={hoje,filas,encaro,jogo,meu}[tab]()+`<div class="note">Tempos: ThemeParks.wiki. Podem ser diferentes do app oficial.<br>App de fã, sem ligação com Disney, Universal ou SeaWorld.</div>`;
+ document.getElementById("app").innerHTML={hoje,filas,roteiro,encaro,viagem,jogo}[tab]()+`<div class="note">Tempos: ThemeParks.wiki. Podem ser diferentes do app oficial.<br>App de fã, sem ligação com Disney, Universal ou SeaWorld.</div>`;
  const chips=document.getElementById("rides");if(chips)chips.scrollLeft=side;
- document.getElementById("nav").innerHTML=[["hoje","Hoje"],["filas","Filas"],["encaro","Encaro?"],["jogo","Jogo"],["meu","Meu dia"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-tab="${k}">${l}</button>`).join("");
+ document.getElementById("nav").innerHTML=[["hoje","Hoje"],["filas","Filas"],["roteiro","Roteiro"],["encaro","Encaro?"],["viagem","Viagem"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-tab="${k}">${l}</button>`).join("");
 }
 const update=force=>need().forEach(i=>fetchPark(i,force));
 document.addEventListener("click",e=>{
@@ -229,6 +245,10 @@ document.addEventListener("click",e=>{
  else if(d.fav){favs=favs.includes(d.fav)?favs.filter(x=>x!==d.fav):[...favs,d.fav];save("gnz-favoritos",favs)}
  else if(d.done){done[d.done]=!done[d.done];save("gnz-fui",done)}
  else if(d.vote!==undefined){votes[RIDES[ride][0]]=+d.vote;save("gnz-votos",votes)}
+ else if("add" in d){const what=document.getElementById("other").value.trim()||document.getElementById("what").value,time=document.getElementById("when").value||"--:--";plan=[...plan,{time,what}].sort((a,b)=>a.time.localeCompare(b.time));save("gnz-roteiro",plan)}
+ else if("example" in d){plan=[["08:30","Slinky Dog Dash"],["09:30","Toy Story Mania"],["12:00","Pausa gostosa"],["14:00","Hora do arzinho"],["18:30","Tower of Terror"]].map(([time,what])=>({time,what}));save("gnz-roteiro",plan)}
+ else if(d.del!==undefined){plan.splice(+d.del,1);save("gnz-roteiro",plan)}
+ else if(d.ready){ready[d.ready]=!ready[d.ready];save("gnz-pronto",ready)}
  else if("clue" in d)game.shown++;
  else if(d.pick){if(game.pick===QUIZ[game.q][1])return;game.pick=d.pick;if(d.pick===QUIZ[game.q][1])game.pts+=(4-game.shown)*10}
  else if("next" in d)game={q:(game.q+1)%QUIZ.length,shown:1,pick:null,pts:game.pts};
@@ -237,7 +257,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{if(e.target.id==="trip"){trip=e.target.value;save("gnz-viagem",trip);draw()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){update();draw()}});
-setInterval(()=>{if(!document.hidden&&document.activeElement?.id!=="trip"){update();draw()}},60000);
+setInterval(()=>{if(!document.hidden&&!/INPUT|SELECT/.test(document.activeElement?.tagName)){update();draw()}},60000);
 draw();update();
 </script>
 </body>
