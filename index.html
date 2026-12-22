@@ -124,7 +124,7 @@ async function fetchPark(i,force){
   cache[i]={at:Date.now(),rides,shows};
   save("gnz-filas",cache);failed[i]=false;
  }catch(e){failed[i]=true}
- busy[i]=false;draw();
+ busy[i]=false;redraw();
 }
 // Tempos com mais de 30 minutos não aparecem como se fossem de agora.
 const live=(i,r)=>fresh(i)?cache[i].rides[r[1]]:null;
@@ -140,10 +140,10 @@ const row=(i,r,label)=>`<div class="row" style="background:${PARKS[i].color}">${
 const status=i=>{
  const c=cache[i];
  const at=c?new Date(c.at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
- let t=fresh(i)?`Atualizado às ${at} no seu relógio`:busy[i]?"Buscando as filas pra você…":"Ainda sem os tempos deste parque";
- if(failed[i])t="Não consegui buscar os tempos agora. Que tal conferir a internet e tentar de novo?";
+ let t=fresh(i)?`Atualiza sozinho. Última vez às ${at} no seu relógio`:busy[i]?"Buscando as filas pra você…":"Ainda sem os tempos deste parque";
+ if(failed[i])t="Não consegui buscar os tempos agora. Confere a internet que eu tento de novo sozinho.";
  if(fresh(i)&&!Object.values(c.rides).some(d=>d.status==="OPERATING"))t="O parque parece estar descansando agora. "+t;
- return `<div class="note">${t}</div><button class="chip" data-refresh style="align-self:center">Atualizar</button>`;
+ return `<div class="note">${t}</div>`;
 };
 const picker=()=>{
  const p=PARKS[park],now=new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:p.zone});
@@ -168,7 +168,7 @@ async function fetchSky(i){
   if(!res.ok)throw 0;
   const d=await res.json();
   sky[i]={at:Date.now(),list:d.properties.timeseries.map(x=>{const n=x.data.next_1_hours||x.data.next_6_hours;return{t:Date.parse(x.time),c:x.data.instant.details.air_temperature,s:n?.summary?.symbol_code||"",mm:n?.details?.precipitation_amount||0,h:!!x.data.next_1_hours}}).slice(0,100)};
-  save("gnz-tempo",sky);draw();
+  save("gnz-tempo",sky);redraw();
  }catch(e){}
  skyBusy[i]=false;
 }
@@ -186,20 +186,23 @@ const skyCard=i=>{
   const wetDay=l.some(x=>x.mm>=1);
   return `<span style="text-align:center"><span class="sub">${new Date(d+"T12:00").toLocaleDateString("pt-BR",{weekday:"short"}).replace(".","")}</span><br>${wetDay?"🌧️":icon(noon.s)[0]} <b>${Math.round(Math.max(...temps))}°</b> <span class="sub">${Math.round(Math.min(...temps))}°</span></span>`}).join("");
  const [e,label]=icon(cur.s);
- return `<div class="card"><div class="line"><span><span class="sub">Tempo no parque</span><br><b>${e} ${label}</b></span><span style="text-align:right"><b style="font-size:26px">${Math.round(cur.c)}°C</b><br><span class="sub">máx. ${max}° até o fim do dia</span></span></div><div>${rain}</div><div class="line" style="border-top:1px solid #EAEAEE;padding-top:10px">${days}</div><span class="sub">Previsão: <a href="https://api.met.no/doc/License" target="_blank" rel="noopener" style="color:inherit">MET Norway (CC BY 4.0)</a></span></div>`;
+ return `<div class="card"><div class="line"><span><span class="sub">Tempo no parque</span><br><b>${e} ${label}</b></span><span style="text-align:right"><b style="font-size:26px">${Math.round(cur.c)}°C</b><br><span class="sub">máx. ${max}° até o fim do dia</span></span></div><div>${rain}</div><div class="line" style="border-top:1px solid #EAEAEE;padding-top:10px">${days}</div></div>`;
 };
 const hourOf=(t,zone)=>+new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:zone});
+const countdown=()=>{
+ if(!/^20\d\d-\d\d-\d\d$/.test(trip))return "";
+ const t=new Date(),n=Math.round((new Date(trip+"T00:00")-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/86400000);
+ return n>1?`Faltam ${n} dias pra magia começar ✨`:n===1?"É amanhã! ✨":n===0?"É hoje! Que comece a magia ✨":"Que viagem gostosa, hein? ✨";
+};
+const tripCard=label=>`<div class="card"><div class="line"><b>${label}</b><input type="date" id="trip" value="${trip}" aria-label="Data da viagem"></div><b id="countdown" style="color:#3535C9">${countdown()}</b></div>`;
 function hoje(){
  const p=PARKS[park];
- let days="";
- if(trip){const t=new Date(),n=Math.round((new Date(trip+"T00:00")-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/86400000);
-  days=n>1?`Faltam ${n} dias pra magia começar ✨`:n===1?"É amanhã! ✨":n===0?"É hoje! Que comece a magia ✨":"Que viagem gostosa, hein? ✨";}
  const open=p.rides.slice(0,6).map(r=>[r,mins(live(park,r))]).filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1])[0];
- return `${days?`<div class="sub">${days}</div>`:""}<h1>Seu dia mágico</h1>${picker()}
+ return `<h1>Seu dia mágico</h1>${picker()}
  <div class="hero">${open?`<div>A menor fila entre as queridinhas</div><div class="big">${esc(open[0][1])}</div><div>Só ${open[1]} min agora. Bora aproveitar?</div>`:`<div class="big">${fresh(park)?"Sem filas abertas por aqui agora":"Espiando as filas…"}</div><div>Que tal escolher outro parque ou ver o que você encara?</div>`}</div>
  ${skyCard(park)}
  ${showCard(park)}
- <div class="card line"><span><b>Quando é sua viagem?</b></span><input type="date" id="trip" value="${trip}" aria-label="Data da viagem"></div>
+ ${tripCard("Quando é sua viagem?")}
  ${status(park)}`;
 }
 function filas(){
@@ -267,14 +270,18 @@ function viagem(){
  const list=[["Ingressos","Quantos dias e pra quantas pessoas"],["Seguro viagem","Pra curtir sem preocupação"],["Chip de internet","Pra ver as filas lá dentro"],["Carro","Ou como chegar sem um"]];
  const n=list.filter(x=>ready[x[0]]).length;
  return `<h1>Sua viagem</h1><div class="sub">${n===4?"Tudo pronto, agora é só sonhar ✨":`Falta pouco pra embarcar, bora deixar tudo pronto? ${n} de 4`}</div>
- <div class="card line"><span><b>Quando é?</b></span><input type="date" id="trip" value="${trip}" aria-label="Data da viagem"></div>
+ ${tripCard("Quando é?")}
  ${list.map(([t,d])=>`<div class="card line"><span><b>${t}</b><br><span class="sub">${d}</span></span><button class="chip" style="${ready[t]?"background:#8BE0A4":"background:#F0F0F5"}" data-ready="${t}" aria-pressed="${!!ready[t]}">${ready[t]?"✓ Resolvido":"Falta"}</button></div>`).join("")}`;
 }
 const need=()=>tab==="roteiro"?PARKS.map((p,i)=>i).filter(i=>PARKS[i].rides.some(r=>isFav(PARKS[i],r))):tab==="encaro"?[PARKS.findIndex(p=>p.region==="Orlando"&&p.rides.some(r=>r[1]===RIDES[ride][0]))]:tab==="jogo"||tab==="viagem"?[]:[park];
+// atualização automática não mexe na tela enquanto a pessoa preenche um campo
+function redraw(){if(!/INPUT|SELECT/.test(document.activeElement?.tagName))draw()}
 function draw(){
  const side=document.getElementById("rides")?.scrollLeft||0;
- document.getElementById("app").innerHTML={hoje,filas,roteiro,encaro,viagem,jogo}[tab]()+`<div class="note"><a href="https://themeparks.wiki" target="_blank" rel="noopener" style="color:inherit">Powered by ThemeParks.wiki</a><br>Os tempos podem ser diferentes do app oficial.<br>App de fã, sem ligação com Disney, Universal ou SeaWorld.</div>`;
+ const kept=["when","what","other"].map(k=>[k,document.getElementById(k)?.value]);
+ document.getElementById("app").innerHTML={hoje,filas,roteiro,encaro,viagem,jogo}[tab]()+`<div class="note"><a href="https://themeparks.wiki" target="_blank" rel="noopener" style="color:inherit">Powered by ThemeParks.wiki</a> · <a href="https://api.met.no/doc/License" target="_blank" rel="noopener" style="color:inherit">Previsão: MET Norway (CC BY 4.0)</a><br>Os tempos podem ser diferentes do app oficial.<br>App de fã, sem ligação com Disney, Universal ou SeaWorld.</div>`;
  const chips=document.getElementById("rides");if(chips)chips.scrollLeft=side;
+ for(const [k,v] of kept){const f=document.getElementById(k);if(f&&v&&(k!=="what"||[...f.options||[]].some(o=>o.value===v)))f.value=v}
  document.getElementById("nav").innerHTML=[["hoje","Hoje"],["filas","Filas"],["roteiro","Roteiro"],["encaro","Encaro?"],["jogo","Jogo"],["viagem","Viagem"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-tab="${k}">${l}</button>`).join("");
 }
 const update=force=>{need().forEach(i=>fetchPark(i,force));if(tab==="hoje")fetchSky(park)};
@@ -287,7 +294,7 @@ document.addEventListener("click",e=>{
  else if(d.fav){favs=favs.includes(d.fav)?favs.filter(x=>x!==d.fav):[...favs,d.fav];save("gnz-favoritos",favs)}
  else if(d.done){done[d.done]=!done[d.done];save("gnz-fui",done)}
  else if(d.vote!==undefined){votes[RIDES[ride][0]]=+d.vote;save("gnz-votos",votes)}
- else if("add" in d){const what=document.getElementById("other").value.trim()||document.getElementById("what").value,time=document.getElementById("when").value||"--:--";plan=[...plan,{time,what}].sort((a,b)=>a.time.localeCompare(b.time));save("gnz-roteiro",plan)}
+ else if("add" in d){const what=document.getElementById("other").value.trim()||document.getElementById("what").value,time=document.getElementById("when").value||"--:--";document.getElementById("other").value="";plan=[...plan,{time,what}].sort((a,b)=>a.time.localeCompare(b.time));save("gnz-roteiro",plan)}
  else if("example" in d){plan=[["08:30","Slinky Dog Dash"],["09:30","Toy Story Mania"],["12:00","Pausa pra relaxar"],["14:00","Hora do arzinho"],["18:30","Tower of Terror"]].map(([time,what])=>({time,what}));save("gnz-roteiro",plan)}
  else if(d.del!==undefined){plan.splice(+d.del,1);save("gnz-roteiro",plan)}
  else if(d.ready){ready[d.ready]=!ready[d.ready];save("gnz-pronto",ready)}
@@ -295,12 +302,13 @@ document.addEventListener("click",e=>{
  else if(d.pick)game.pick=d.pick;
  else if("next" in d){nextQ();top=true}
  else if(d.level!==undefined)start(+d.level);
- else if(!("refresh" in d))return;
- update("refresh" in d);draw();scrollTo(0,top?0:y);
+ else return;
+ update();draw();scrollTo(0,top?0:y);
 });
-document.addEventListener("change",e=>{if(e.target.id==="trip"){trip=e.target.value;save("gnz-viagem",trip);draw()}});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){update();draw()}});
-setInterval(()=>{if(!document.hidden&&!/INPUT|SELECT/.test(document.activeElement?.tagName)){update();draw()}},60000);
+const onTrip=e=>{if(e.target.id==="trip"){trip=e.target.value;save("gnz-viagem",trip);document.getElementById("countdown").textContent=countdown()}};
+document.addEventListener("input",onTrip);document.addEventListener("change",onTrip);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){update();redraw()}});
+setInterval(()=>{if(!document.hidden){update();redraw()}},60000);
 start(0);draw();update();
 </script>
 </body>
