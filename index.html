@@ -49,7 +49,7 @@ h2{margin:8px 0 0;font-size:15px;color:#4C4970}
 .hero .big{font-size:28px;font-weight:800;line-height:1.15}
 input[type=time],select,input[type=text]{min-height:44px;border:1px solid #D9D9E6;border-radius:12px;padding:0 10px;background:#fff;color:#17143A;min-width:0}
 input[type=date]{min-height:42px;border:1px solid #D9D9E6;border-radius:12px;padding:0 10px;background:#fff;color:#17143A;min-width:150px}
-nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E3E3E8;display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E3E3E8;display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav button{height:64px;border:0;background:none;color:#5F5F66;font-size:12px;font-weight:700;padding:0}
 nav button.on{color:#3535C9}
 .game{background:#23237A;color:#fff;border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:12px}
@@ -86,18 +86,8 @@ const RIDES=[
 ["Revenge of the Mummy","Mummy","Médio a alto",72,"122 cm","Montanha-russa no escuro, com clima de filme e sustos.","Em um momento ela anda de costas.","Guarde tudo no armário antes de entrar."],
 ["Escape from Gringotts","Gringotts","Leve a médio",38,"107 cm","Passeio em 3D pelo banco dos bruxos, com alguns trancos.","Tem uma queda curta no começo da aventura.","A fila passa por dentro do banco, aproveite."],
 ["Forbidden Journey","Journey","Médio",58,"122 cm","Voo por Hogwarts em um banco que inclina e gira.","Aparecem dragão, aranhas e dementadores.","Se você enjoa fácil, feche os olhos um pouquinho."]];
-// [pistas, resposta]
-const QUIZ=[
-[["Fica em Toy Story Land.","Tem dois lançamentos.","O trem é um cachorro de mola."],"Slinky Dog Dash"],
-[["Fica numa montanha nevada.","Em um momento o trem anda de ré.","Cuidado com o Yeti."],"Expedition Everest"],
-[["Começa num hotel abandonado.","Tem uma biblioteca antes do embarque.","O elevador despenca."],"Tower of Terror"],
-[["Fica em Pandora.","Você senta como se fosse numa moto.","O voo é nas costas de um banshee."],"Flight of Passage"],
-[["É uma moto na floresta.","Tem um trecho de ré.","Quem convida é o guardião de Hogwarts."],"Hagrid's Motorbike"],
-[["A fila passa por um banco.","Tem duendes no balcão.","Um dragão aparece no caminho."],"Escape from Gringotts"],
-[["É tudo no escuro.","Fica em Tomorrowland.","O nome lembra uma montanha no espaço."],"Space Mountain"],
-[["Tem pterodáctilos por perto.","Fica em Jurassic World.","O nome vem de um dinossauro veloz."],"VelociCoaster"],
-[["É um passeio de barco.","A princesa sonhava com um restaurante.","Termina numa grande queda na água."],"Tiana's Bayou Adventure"],
-[["É um trem.","Fica no Velho Oeste.","A mina é numa montanha de trovão."],"Big Thunder Mountain"]];
+// [nível, selo, [[pistas, resposta, erradas]]]
+const LEVELS=[["Fácil", "Turista curioso 🎒", [[["Fica em Toy Story Land.", "Tem dois lançamentos.", "O trem é um cachorro de mola."], "Slinky Dog Dash", ["Flight of Passage", "Escape from Gringotts", "VelociCoaster"]], [["Fica numa montanha nevada.", "Em um momento o trem anda de ré.", "Cuidado com o Yeti."], "Expedition Everest", ["Hagrid's Motorbike", "Space Mountain", "Tiana's Bayou Adventure"]], [["Começa num hotel abandonado.", "Tem uma biblioteca antes do embarque.", "O elevador despenca."], "Tower of Terror", ["Escape from Gringotts", "VelociCoaster", "Big Thunder Mountain"]], [["Fica em Pandora.", "Você senta como se fosse numa moto.", "O voo é nas costas de um banshee."], "Flight of Passage", ["Space Mountain", "Tiana's Bayou Adventure", "Slinky Dog Dash"]], [["É uma moto na floresta.", "Tem um trecho de ré.", "Quem convida é o guardião de Hogwarts."], "Hagrid's Motorbike", ["VelociCoaster", "Big Thunder Mountain", "Expedition Everest"]], [["A fila passa por um banco.", "Tem duendes no balcão.", "Um dragão aparece no caminho."], "Escape from Gringotts", ["Tiana's Bayou Adventure", "Slinky Dog Dash", "Tower of Terror"]], [["É tudo no escuro.", "Fica em Tomorrowland.", "O nome lembra uma montanha no espaço."], "Space Mountain", ["Big Thunder Mountain", "Expedition Everest", "Flight of Passage"]], [["Tem pterodáctilos por perto.", "Fica em Jurassic World.", "O nome vem de um dinossauro veloz."], "VelociCoaster", ["Slinky Dog Dash", "Tower of Terror", "Hagrid's Motorbike"]], [["É um passeio de barco.", "A princesa sonhava com um restaurante.", "Termina numa grande queda na água."], "Tiana's Bayou Adventure", ["Expedition Everest", "Flight of Passage", "Escape from Gringotts"]], [["É um trem.", "Fica no Velho Oeste.", "A mina é numa montanha de trovão."], "Big Thunder Mountain", ["Tower of Terror", "Hagrid's Motorbike", "Space Mountain"]]]], ["Médio", "Fura fila ⚡", [[["É um passeio no escuro em carrinhos que giram devagar.", "Tem uma sala que parece esticar.", "Os carrinhos se chamam Doom Buggies."], "Haunted Mansion", ["Tower of Terror", "Peter Pan's Flight", "Pirates of the Caribbean"]], [["É um passeio de barco no escuro.", "Um cachorro segura as chaves da prisão.", "O capitão Jack Sparrow aparece."], "Pirates of the Caribbean", ["it's a small world", "Jurassic Park River Adventure", "Haunted Mansion"]], [["É um passeio de barco bem tranquilo.", "Tem bonecos do mundo inteiro.", "A música não sai da cabeça."], "it's a small world", ["Na'vi River Journey", "Frozen Ever After", "Pirates of the Caribbean"]], [["Você voa num navio.", "Lá embaixo dá pra ver Londres à noite.", "O destino é a Terra do Nunca."], "Peter Pan's Flight", ["Soarin'", "Flight of Passage", "Forbidden Journey"]], [["Fica no EPCOT.", "Conta a história da comunicação.", "Acontece dentro de uma esfera gigante."], "Spaceship Earth", ["Test Track", "Cosmic Rewind", "Mission: SPACE"]], [["Você anda numa moto de luz.", "O corpo vai inclinado pra frente.", "Fica em Tomorrowland."], "TRON Lightcycle", ["Hagrid's Motorbike", "Space Mountain", "VelociCoaster"]], [["Você tem uma arma de brinquedo na mão.", "O placar conta seus acertos.", "Os alvos são alienígenas disfarçados em Nova York."], "MEN IN BLACK", ["Toy Story Mania", "Buzz Lightyear", "Smugglers Run"]], [["É um passeio de barco por um parque de dinossauros.", "Algo dá muito errado no caminho.", "Um T-Rex aparece antes da queda."], "Jurassic Park River Adventure", ["Kali River Rapids", "Tiana's Bayou Adventure", "Popeye's Barges"]]]], ["Disney geek", "Disney geek 🏰", [[["Em que ano o Magic Kingdom abriu?"], "1971", ["1955", "1982", "1989"]], [["Em que ano a Disneyland, na Califórnia, abriu?"], "1955", ["1945", "1965", "1971"]], [["Em que ano o EPCOT abriu?"], "1982", ["1971", "1989", "1998"]], [["Qual destes parques de Orlando abriu em 1998?"], "Animal Kingdom", ["Hollywood Studios", "EPCOT", "Islands of Adventure"]], [["Quantos fantasmas felizes moram na Haunted Mansion?"], "999", ["13", "666", "1000"]], [["Como se chama a montanha da Expedition Everest?"], "Forbidden Mountain", ["Big Thunder Mountain", "Splash Mountain", "Matterhorn"]], [["Que atração deu lugar à Tiana's Bayou Adventure?"], "Splash Mountain", ["The Great Movie Ride", "Maelstrom", "Dinosaur"]], [["Em que ano a Tower of Terror abriu em Orlando?"], "1994", ["1989", "1999", "2004"]], [["Como se chama a árvore símbolo do Animal Kingdom?"], "Tree of Life", ["Hometree", "Tree of Souls", "Liberty Tree"]], [["Quem estrela hoje a Rock 'n' Roller Coaster em Orlando?"], "The Muppets", ["Aerosmith", "Queen", "Os Minions"]], [["Qual é a altura mínima do Incredible Hulk Coaster?"], "138 cm", ["112 cm", "122 cm", "130 cm"]]]]];
 const AREAS=[["Orlando",["Orlando"]],["California",["California"]],["Paris",["Paris"]],["Ásia",["Japan","China","Singapore"]]];
 const NIGHT=/Fantasmic|Happily Ever After|Fireworks|Luminous|Starlight|World of Color|Illumination|Nighttime|Night-time|Electrical|Momentous|Believe|Tales of Magic|Ignite|Cinesensation|Harmony|Parade/i;
 const DAY=/Stunt|Water ?World|Lion King|Finding Nemo|Beauty and the Beast|Frozen|Little Mermaid|Orca|Dolphin|Horror Make|Bourne|Circus|Spectacular|Cirque|Indiana Jones/i;
@@ -108,7 +98,7 @@ const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}c
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let favs=load("gnz-favoritos",[]),done=load("gnz-fui",{}),trip=load("gnz-viagem",""),park=load("gnz-parque",1),votes=load("gnz-votos",{}),plan=load("gnz-roteiro",[]),ready=load("gnz-pronto",{});
 if(!PARKS[park])park=1;
-let tab="hoje",ride=0,spoiler=false,game={q:0,shown:1,pick:null,pts:0};
+let tab="hoje",ride=0,spoiler=false,game,badges=load("gnz-selos",{});
 const cache=load("gnz-filas",{}),busy={},failed={};
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -176,7 +166,6 @@ function hoje(){
  <div class="hero">${open?`<div>A menor fila entre as queridinhas</div><div class="big">${esc(open[0][1])}</div><div>Só ${open[1]} min agora. Bora aproveitar?</div>`:`<div class="big">${fresh(park)?"Sem filas abertas por aqui agora":"Espiando as filas…"}</div><div>Que tal escolher outro parque ou ver o que você encara?</div>`}</div>
  ${showCard(park)}
  <div class="card line"><span><b>Quando é sua viagem?</b></span><input type="date" id="trip" value="${trip}" aria-label="Data da viagem"></div>
- <button class="cta" data-tab="jogo">Jogar "Que brinquedo é?" ✨</button>
  ${status(park)}`;
 }
 function filas(){
@@ -199,16 +188,23 @@ function encaro(){
  <div class="card" style="background:#E9E9FB"><div><b>Cá entre nós:</b> ${tip}</div></div>
  <div class="card"><b>Já foi? Como foi pra você?</b><div class="chips" style="flex-wrap:wrap">${["Fui de boa","Deu um frio","Nunca mais"].map((l,n)=>`<button class="chip ${vote===n?"on":""}" style="${vote===n?"":"background:#F0F0F5"}" data-vote="${n}">${l}</button>`).join("")}</div>${vote!=null?`<span class="sub">Anotado aqui no seu celular ✨</span>`:""}</div>`;
 }
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function start(level){const list=mix(LEVELS[level][2]);game={level,list,q:0,shown:1,pick:null,missed:false,pts:0,hits:0,end:false,opts:mix([list[0][1],...list[0][2]])}}
+function nextQ(){if(game.q+1>=game.list.length){game.end=true;if(game.hits>=Math.ceil(game.list.length*.7)){badges[game.level]=true;save("gnz-selos",badges)}return}
+ game.q++;game.shown=1;game.pick=null;game.missed=false;const x=game.list[game.q];game.opts=mix([x[1],...x[2]])}
 function jogo(){
- const [clues,answer]=QUIZ[game.q],ok=game.pick===answer;
- const names=QUIZ.map(q=>q[1]),others=names.filter(n=>n!==answer),opts=[others[game.q%9],others[(game.q+3)%9],others[(game.q+6)%9]];
- opts.splice(game.q*3%4,0,answer);
- return `<h1>Que brinquedo é? ✨</h1><div class="game"><div class="line"><span>Menos pistas, mais pontos</span><b style="color:#FFD980">${game.pts} pts</b></div>
- ${clues.slice(0,game.shown).map(c=>`<div class="clue">${c}</div>`).join("")}
- ${!ok&&game.shown<3?`<button class="chip" data-clue>Mais uma pista</button>`:""}
- <div class="opts">${opts.map(o=>`<button class="${game.pick===o?(ok?"hit":"miss"):""}" data-pick="${esc(o)}">${esc(o)}</button>`).join("")}</div>
- <div style="text-align:center;font-weight:700;min-height:20px">${ok?"Acertou! Mandou bem 🎉":game.pick?"Quase! Tenta outra.":""}</div>
- ${ok?`<button class="chip" style="background:#FFD667" data-next>Próximo</button>`:""}</div>`;
+ const g=game,name=LEVELS[g.level][0];
+ const top=`<h1>Que brinquedo é? ✨</h1><div class="chips">${LEVELS.map((l,n)=>`<button class="chip ${n===g.level?"on":""}" data-level="${n}">${l[0]}</button>`).join("")}</div>`;
+ const shelf=`<div class="card"><b>Seus selos</b>${LEVELS.map((l,n)=>`<div class="line" style="opacity:${badges[n]?1:.45}"><span>${l[1]}</span><span class="sub">${badges[n]?"Conquistado":`Acerte ${Math.ceil(l[2].length*.7)} de ${l[2].length} no ${l[0]}`}</span></div>`).join("")}</div>`;
+ if(g.end){const need=Math.ceil(g.list.length*.7),won=g.hits>=need;
+  return `${top}<div class="game" style="text-align:center"><b style="font-size:22px">${won?"Selo conquistado! 🎉":"Fim da rodada"}</b><div style="font-size:44px;font-weight:800;color:#FFD980">${g.pts} pts</div><div>${g.hits} de ${g.list.length} de primeira no ${name}</div><div>${won?LEVELS[g.level][1]:`Faltou pouco: são ${need} de primeira pro selo.`}</div><button class="chip" data-level="${g.level}">Jogar de novo</button>${g.level<2?`<button class="chip" style="background:#FFD667" data-level="${g.level+1}">Ir pro ${LEVELS[g.level+1][0]}</button>`:""}</div>${shelf}`}
+ const [clues,answer]=g.list[g.q],ok=g.pick===answer;
+ return `${top}<div class="game"><div class="line"><span>Pergunta ${g.q+1} de ${g.list.length}</span><b style="color:#FFD980">${g.pts} pts</b></div>
+ ${clues.slice(0,g.shown).map(c=>`<div class="clue">${c}</div>`).join("")}
+ ${!ok&&g.shown<clues.length?`<button class="chip" data-clue>Mais uma pista (vale menos)</button>`:""}
+ <div class="opts">${g.opts.map(o=>`<button class="${g.pick===o?(ok?"hit":"miss"):""}" data-pick="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+ <div style="text-align:center;font-weight:700;min-height:20px">${ok?"Acertou! Mandou bem 🎉":g.pick?"Quase! Tenta outra.":""}</div>
+ ${ok?`<button class="chip" style="background:#FFD667" data-next>${g.q+1<g.list.length?"Próxima":"Ver pontuação"}</button>`:""}</div>${shelf}`;
 }
 function roteiro(){
  const got=PARKS.flatMap((p,i)=>p.rides.filter(r=>isFav(p,r)).map(r=>({p,i,r,m:mins(live(i,r))}))).sort((a,b)=>(!!done[id(a.p,a.r)]-!!done[id(b.p,b.r)])||((a.m??999)-(b.m??999)));
@@ -233,7 +229,7 @@ function draw(){
  const side=document.getElementById("rides")?.scrollLeft||0;
  document.getElementById("app").innerHTML={hoje,filas,roteiro,encaro,viagem,jogo}[tab]()+`<div class="note">Tempos: ThemeParks.wiki. Podem ser diferentes do app oficial.<br>App de fã, sem ligação com Disney, Universal ou SeaWorld.</div>`;
  const chips=document.getElementById("rides");if(chips)chips.scrollLeft=side;
- document.getElementById("nav").innerHTML=[["hoje","Hoje"],["filas","Filas"],["roteiro","Roteiro"],["encaro","Encaro?"],["viagem","Viagem"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-tab="${k}">${l}</button>`).join("");
+ document.getElementById("nav").innerHTML=[["hoje","Hoje"],["filas","Filas"],["roteiro","Roteiro"],["encaro","Encaro?"],["jogo","Jogo"],["viagem","Viagem"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-tab="${k}">${l}</button>`).join("");
 }
 const update=force=>need().forEach(i=>fetchPark(i,force));
 document.addEventListener("click",e=>{
@@ -250,15 +246,16 @@ document.addEventListener("click",e=>{
  else if(d.del!==undefined){plan.splice(+d.del,1);save("gnz-roteiro",plan)}
  else if(d.ready){ready[d.ready]=!ready[d.ready];save("gnz-pronto",ready)}
  else if("clue" in d)game.shown++;
- else if(d.pick){if(game.pick===QUIZ[game.q][1])return;game.pick=d.pick;if(d.pick===QUIZ[game.q][1])game.pts+=(4-game.shown)*10}
- else if("next" in d)game={q:(game.q+1)%QUIZ.length,shown:1,pick:null,pts:game.pts};
+ else if(d.pick){const a=game.list[game.q][1];if(game.pick===a)return;game.pick=d.pick;if(d.pick===a){game.pts+=game.missed?5:(4-game.shown)*10;if(!game.missed)game.hits++}else game.missed=true}
+ else if("next" in d){nextQ();top=true}
+ else if(d.level!==undefined)start(+d.level);
  else if(!("refresh" in d))return;
  update("refresh" in d);draw();scrollTo(0,top?0:y);
 });
 document.addEventListener("change",e=>{if(e.target.id==="trip"){trip=e.target.value;save("gnz-viagem",trip);draw()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){update();draw()}});
 setInterval(()=>{if(!document.hidden&&!/INPUT|SELECT/.test(document.activeElement?.tagName)){update();draw()}},60000);
-draw();update();
+start(0);draw();update();
 </script>
 </body>
 </html>
